@@ -13,11 +13,14 @@ import requests
 
 from blue_simulator import create_blue_model
 from red_simulator import create_red_model
+from unit_profiles import UnitType
 
 INIT_ATTEMPTS = 15
 RETRY_DELAY_SEC = 1.0
 WAIT_DELAY_SEC = 0.5
 REQUEST_TIMEOUT_SEC = 5
+STALEMATE_TICKS = 50
+NON_COMBAT_TYPES = {UnitType.RECON}
 
 IDLE, RUNNING, FINISHED, STOPPED, FAILED = "IDLE", "RUNNING", "FINISHED", "STOPPED", "FAILED"
 
@@ -77,6 +80,8 @@ class BattleRunner:
         self._thread: Optional[threading.Thread] = None
         self._report = BattleReport()
         self._models = []
+        self._losses = None
+        self._last_loss_tick: Optional[int] = None
 
     def report(self) -> dict:
         with self._lock:
@@ -90,6 +95,8 @@ class BattleRunner:
                 raise BattleAlreadyRunning()
             self._stop.clear()
             self._models = []
+            self._losses = None
+            self._last_loss_tick = None
             self._report = BattleReport(state=RUNNING, ticks=settings.ticks, seed=settings.seed,
                                         delay=settings.delay, tick=1, message="Підготовка бою",
                                         started_at=now_iso())
@@ -145,7 +152,7 @@ class BattleRunner:
         for thread in threads:
             thread.join()
         if outcome.reason is None:
-            outcome.decide(self._annihilated_side(blue, red), max(blue.current_tick, red.current_tick) - 1)
+            outcome.decide(self._defeated_side(blue, red), max(blue.current_tick, red.current_tick) - 1)
         return outcome
 
     def _side_loop(self, model, settings: BattleSettings, outcome: "Outcome"):
@@ -164,18 +171,33 @@ class BattleRunner:
                 time.sleep(WAIT_DELAY_SEC)
                 continue
             model.step()
-            side = self._annihilated_side(*self._models)
+            side = self._defeated_side(*self._models)
             if side is not None:
                 outcome.decide(side, model.current_tick)
+                return
+            if self._stalemate(model.current_tick):
+                outcome.stalemate(model.current_tick)
                 return
             time.sleep(settings.delay)
 
     @staticmethod
-    def _annihilated_side(*models) -> Optional[str]:
+    def _defeated_side(*models) -> Optional[str]:
+        """A side is defeated once it has no combat units left; reconnaissance alone cannot hold ground."""
         for model in models:
-            if all(unit.status == "DESTROYED" for unit in model.tactical_units()):
+            combat_units = [unit for unit in model.tactical_units() if unit.unit_type not in NON_COMBAT_TYPES]
+            if all(unit.status == "DESTROYED" for unit in combat_units):
                 return model.side
         return None
+
+    def _stalemate(self, tick: int) -> bool:
+        """True after STALEMATE_TICKS ticks without a single loss, counted from the first loss of the battle."""
+        with self._lock:
+            losses = tuple(unit.status for model in self._models for unit in model.tactical_units())
+            if losses != self._losses:
+                if self._losses is not None and any(status != "HEALTHY" for status in losses):
+                    self._last_loss_tick = tick
+                self._losses = losses
+            return self._last_loss_tick is not None and tick - self._last_loss_tick >= STALEMATE_TICKS
 
     def _finish(self, outcome: "Outcome"):
         self._update(tick=max(0, max(model.current_tick for model in self._models) - 1))
@@ -239,7 +261,12 @@ class Outcome:
             else:
                 winner = "Red" if annihilated_side == "BLUE" else "Blue"
                 loser = "Blue" if annihilated_side == "BLUE" else "Red"
-                self.reason = f"Бій завершено на тіку {last_tick}: перемога {winner}, сили {loser} знищено"
+                self.reason = f"Бій завершено на тіку {last_tick}: перемога {winner}, бойові сили {loser} знищено"
+
+    def stalemate(self, last_tick: int):
+        with self._lock:
+            if self.reason is None:
+                self.reason = f"Бій завершено на тіку {last_tick}: позиційна нічия, {STALEMATE_TICKS} тіків без втрат"
 
     def interrupt(self, reason: str):
         with self._lock:

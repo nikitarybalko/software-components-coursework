@@ -82,8 +82,12 @@ class TacticalUnitAgent(mesa.Agent):
         self.status = "DAMAGED" if self.status == "HEALTHY" else "DESTROYED"
 
     def _desired_distance(self, nearest: Dict) -> float:
-        """Healthy units keep their engagement distance; damaged ones pull out of the enemy's weapon range."""
-        if self.status == "DAMAGED":
+        """
+        Healthy units keep their engagement distance. A damaged unit pulls out of the weapon range of a healthy
+        enemy, but keeps fighting one that is damaged too: two damaged units withdrawing from each other would
+        stand just out of range forever.
+        """
+        if self.status == "DAMAGED" and nearest.get("status") == "HEALTHY":
             enemy_range = profile_of(nearest.get("unitType")).weapon_range
             return max(self.profile.engagement_distance, enemy_range + WITHDRAWAL_MARGIN)
         return self.profile.engagement_distance

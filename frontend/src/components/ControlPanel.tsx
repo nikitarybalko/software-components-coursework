@@ -74,8 +74,9 @@ export function ControlPanel({ status, battle, battleUnavailable, busyAction, er
              className="mt-1 w-full border border-rule bg-paper px-2 py-1.5 text-sm text-ink placeholder:text-ink-faint focus:border-ink focus:outline-none" />
 
       <p className="mt-3 border-t border-rule-soft pt-2 text-xs leading-relaxed text-ink-soft">
-        «Почати бій» скидає попередній бій і запускає симулятори Blue і Red. Бій завершується після заданої кількості
-        тіків або коли одна сторона втратить усі сили. «Скинути» стирає стан у пам&apos;яті, контрольні точки та журнал.
+        «Почати бій» скидає попередній бій і запускає симулятори Blue і Red. Бій завершується перемогою, коли в сторони
+        не лишилося бойових юнітів, нічиєю після 50 тіків без втрат або після заданої кількості тіків. «Скинути» стирає
+        стан у пам&apos;яті, контрольні точки та журнал.
       </p>
 
       {error && (
