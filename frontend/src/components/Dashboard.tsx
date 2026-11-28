@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { useBattleRun } from "@/hooks/useBattleRun";
 import { useBrokerState } from "@/hooks/useBrokerState";
 import { useUnitTrails } from "@/hooks/useUnitTrails";
-import { brokerApi } from "@/lib/api";
+import { battleApi, brokerApi } from "@/lib/api";
 import type { ViewMode } from "./map/BattlefieldMap";
 import { BattlefieldPanel } from "./BattlefieldPanel";
 import { ControlPanel, type RunAction } from "./ControlPanel";
@@ -14,6 +15,7 @@ import { StatusHeader } from "./StatusHeader";
 
 export function Dashboard() {
   const { status, battlefield, snapshots, events, connectionError, lastUpdate, refresh } = useBrokerState();
+  const { battle, unavailable: battleUnavailable, refresh: refreshBattle } = useBattleRun();
   const trails = useUnitTrails(battlefield, status?.epoch);
   const [viewMode, setViewMode] = useState<ViewMode>("ARBITER");
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -27,10 +29,10 @@ export function Dashboard() {
     } catch (error) {
       setActionError(error instanceof Error ? error.message : "Не вдалося виконати команду");
     } finally {
-      await refresh();
+      await Promise.all([refresh(), refreshBattle()]);
       setBusyAction(null);
     }
-  }, [refresh]);
+  }, [refresh, refreshBattle]);
 
   return (
     <main className="mx-auto max-w-[1600px] space-y-3 px-4 py-4 sm:px-6 sm:py-5">
@@ -48,8 +50,8 @@ export function Dashboard() {
           <EventLog events={events} />
         </div>
         <aside className="space-y-3">
-          <ControlPanel status={status} busyAction={busyAction} error={actionError} onAction={runAction}
-                        actions={brokerApi} />
+          <ControlPanel status={status} battle={battle} battleUnavailable={battleUnavailable} busyAction={busyAction}
+                        error={actionError} onAction={runAction} actions={brokerApi} battleActions={battleApi} />
           <ForceSummary battlefield={battlefield} />
           <SnapshotList snapshots={snapshots} busyAction={busyAction} onAction={runAction} restore={brokerApi.restore} />
         </aside>

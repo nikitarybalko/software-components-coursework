@@ -398,6 +398,18 @@
     - Повторно натиснути кнопку, що показує «Тік 5?»
   expected: Сесія переходить на паузу, шапка показує тік 006, брокер повертає поточний тік 6
 
+- id: TC-FR10-05
+  title: Запуск бою з дашборда
+  requirements: [FR-10, FR-1]
+  level: ui
+  automation: automated
+  preconditions: Стек запущено разом із сервісом simulator-control, сесія активна
+  steps:
+    - Ввести в блоці «Новий бій» 6 тіків, seed 42 і паузу 0.2 с
+    - Натиснути «Почати бій» і підтвердити «Почати заново?»
+    - Дочекатися завершення бою
+  expected: Симулятори Blue і Red грають 6 тіків, після чого бій показує «Бій завершено» і сесія стає на паузу на тіку 007; брокер повертає статус PAUSED і поточний тік 7
+
 - id: TC-FR11-01
   title: Тип бойової одиниці приймається, за замовчуванням UNKNOWN
   requirements: [FR-11]
@@ -474,7 +486,7 @@
   preconditions: Немає
   steps:
     - Прочитати docker-compose.yml
-  expected: Описано postgres, backend, dashboard та simulators; backend запускається після готовності postgres
+  expected: Описано postgres, backend, dashboard, simulator-control та simulators; backend запускається після готовності postgres
 
 - id: TC-NFR5-01
   title: Розрахунок видимості для 500 × 500 юнітів укладається в обмеження часу

@@ -67,3 +67,23 @@ export interface Point {
   x: number;
   y: number;
 }
+
+export type BattleState = "IDLE" | "RUNNING" | "FINISHED" | "STOPPED" | "FAILED";
+
+/** Progress of a battle played by the simulator control service. */
+export interface BattleRun {
+  state: BattleState;
+  ticks: number | null;
+  seed: number | null;
+  delay: number | null;
+  tick: number | null;
+  message: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
+export interface BattleSettings {
+  ticks: number;
+  seed: number | null;
+  delay: number;
+}

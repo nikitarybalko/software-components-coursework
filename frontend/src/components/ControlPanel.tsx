@@ -1,15 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import type { SimulationStatusInfo } from "@/lib/types";
+import type { BattleRun, BattleSettings, SimulationStatusInfo } from "@/lib/types";
+import { BattleLauncher } from "./BattleLauncher";
 import { Button, ConfirmButton, Panel } from "./ui";
 
 export type RunAction = (key: string, action: () => Promise<unknown>) => Promise<void>;
 
 const DEFAULT_PAUSE_REASON = "Пауза з Дашборду Командира";
 
-export function ControlPanel({ status, busyAction, error, onAction, actions }: {
+export function ControlPanel({ status, battle, battleUnavailable, busyAction, error, onAction, actions, battleActions }: {
   status: SimulationStatusInfo | null;
+  battle: BattleRun | null;
+  battleUnavailable: string | null;
   busyAction: string | null;
   error: string | null;
   onAction: RunAction;
@@ -18,6 +21,10 @@ export function ControlPanel({ status, busyAction, error, onAction, actions }: {
     pause: (reason: string) => Promise<unknown>;
     resume: () => Promise<unknown>;
     reset: () => Promise<unknown>;
+  };
+  battleActions: {
+    start: (settings: BattleSettings) => Promise<unknown>;
+    stop: () => Promise<unknown>;
   };
 }) {
   const [pauseReason, setPauseReason] = useState("");
@@ -28,14 +35,20 @@ export function ControlPanel({ status, busyAction, error, onAction, actions }: {
 
   return (
     <Panel index={2} title="Керування">
-      <div className="grid grid-cols-2 gap-2">
+      <BattleLauncher battle={battle} unavailable={battleUnavailable} sessionInProgress={sessionInProgress}
+                      busyAction={busyAction} onAction={onAction} actions={battleActions} />
+
+      <p className="mt-3 border-t border-rule-soft pt-2 font-heading text-[11px] font-medium uppercase text-ink-faint">
+        Сесія
+      </p>
+      <div className="mt-1 grid grid-cols-2 gap-2">
         {sessionInProgress ? (
-          <ConfirmButton variant="primary" disabled={offline} busy={busyAction === "init"}
+          <ConfirmButton disabled={offline} busy={busyAction === "init"}
                          confirmLabel="Почати заново?" onConfirm={init}>
             Ініціалізувати
           </ConfirmButton>
         ) : (
-          <Button variant="primary" disabled={offline} busy={busyAction === "init"} onClick={init}>
+          <Button disabled={offline} busy={busyAction === "init"} onClick={init}>
             Ініціалізувати
           </Button>
         )}
@@ -61,8 +74,8 @@ export function ControlPanel({ status, busyAction, error, onAction, actions }: {
              className="mt-1 w-full border border-rule bg-paper px-2 py-1.5 text-sm text-ink placeholder:text-ink-faint focus:border-ink focus:outline-none" />
 
       <p className="mt-3 border-t border-rule-soft pt-2 text-xs leading-relaxed text-ink-soft">
-        «Скинути» стирає стан у пам&apos;яті, контрольні точки та журнал. Якщо симулятор мовчить довше за тайм-аут,
-        брокер сам ставить сесію на паузу.
+        «Почати бій» скидає попередній бій і запускає симулятори Blue і Red. Бій завершується після заданої кількості
+        тіків або коли одна сторона втратить усі сили. «Скинути» стирає стан у пам&apos;яті, контрольні точки та журнал.
       </p>
 
       {error && (

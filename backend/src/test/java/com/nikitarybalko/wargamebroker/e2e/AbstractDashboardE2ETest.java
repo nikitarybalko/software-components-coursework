@@ -15,7 +15,9 @@ import org.junit.jupiter.api.TestInstance;
 import org.openqa.selenium.By;
 import org.openqa.selenium.Capabilities;
 import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
 import org.openqa.selenium.remote.RemoteWebDriver;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
@@ -31,6 +33,7 @@ import static com.nikitarybalko.wargamebroker.support.TestCases.TC_FR10_01;
 import static com.nikitarybalko.wargamebroker.support.TestCases.TC_FR10_02;
 import static com.nikitarybalko.wargamebroker.support.TestCases.TC_FR10_03;
 import static com.nikitarybalko.wargamebroker.support.TestCases.TC_FR10_04;
+import static com.nikitarybalko.wargamebroker.support.TestCases.TC_FR10_05;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -53,6 +56,8 @@ abstract class AbstractDashboardE2ETest {
     private static final String RED_APC = "red-apc-1";
     private static final String RED_SCOUT = "red-scout-1";
     private static final long SNAPSHOT_TICK = 5;
+    private static final int BATTLE_TICKS = 6;
+    private static final By BATTLE_PROGRESS = By.cssSelector("[data-testid=\"battle-progress\"]");
 
     private static final String BLUE_FORCE = "Blue Force";
     private static final String RED_FORCE = "Red Force";
@@ -159,6 +164,33 @@ abstract class AbstractDashboardE2ETest {
         waitForHeader("Сесія", "пауза");
         waitForHeader("Тік", "006");
         assertEquals(SNAPSHOT_TICK + 1, broker.status().path("currentTick").asLong());
+    }
+
+    @Test
+    @Tag(TC_FR10_05)
+    @DisplayName("Battle started from the dashboard plays the requested ticks and pauses the session")
+    void battleStartedFromDashboard() throws IOException {
+        fillField("battle-ticks", String.valueOf(BATTLE_TICKS));
+        fillField("battle-seed", "42");
+        fillField("battle-delay", "0.2");
+
+        clickButton("Почати бій");
+        clickButton("Почати заново?");
+
+        wait.until(ExpectedConditions.textToBe(BATTLE_PROGRESS, "Бій завершено: зіграно " + BATTLE_TICKS + " тіків"));
+        waitForHeader("Сесія", "пауза");
+        waitForHeader("Тік", "007");
+        assertEquals(SimulationStatus.PAUSED.name(), broker.status().path("status").asText());
+        assertEquals(BATTLE_TICKS + 1, broker.status().path("currentTick").asLong());
+    }
+
+    /** Erases the field key by key: select-all shortcuts differ between browsers and platforms. */
+    private void fillField(String id, String value) {
+        WebElement field = driver.findElement(By.id(id));
+        field.sendKeys(Keys.END);
+        field.sendKeys(Keys.BACK_SPACE.toString().repeat(field.getAttribute("value").length()));
+        field.sendKeys(value);
+        wait.until(driver -> value.equals(field.getAttribute("value")));
     }
 
     private void playTickQuietly(long tick) {
