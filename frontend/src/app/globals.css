@@ -3,6 +3,9 @@
 @tailwind utilities;
 
 :root {
+  /* IBM Plex is bundled from @fontsource, so the build does not depend on Google Fonts. */
+  --font-plex-sans: "IBM Plex Sans";
+  --font-plex-mono: "IBM Plex Mono";
   --paper: #e9e3cf;
   --sheet: #f4f0e3;
   --ink: #1c2318;
