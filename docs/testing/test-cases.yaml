@@ -486,7 +486,7 @@
   preconditions: Немає
   steps:
     - Прочитати docker-compose.yml
-  expected: Описано postgres, backend, dashboard, simulator-control та simulators; backend запускається після готовності postgres
+  expected: Описано postgres, backend, dashboard та simulator-control; backend запускається після готовності postgres
 
 - id: TC-NFR5-01
   title: Розрахунок видимості для 500 × 500 юнітів укладається в обмеження часу

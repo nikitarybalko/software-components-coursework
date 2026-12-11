@@ -35,7 +35,7 @@ class PlatformConfigurationTest {
     private static final int REQUIRED_JAVA_VERSION = 21;
     private static final String REQUIRED_SPRING_BOOT_LINE = "3.4.";
     private static final List<String> REQUIRED_SERVICES = List.of(
-            "postgres", "backend", "dashboard", "simulator-control", "simulators");
+            "postgres", "backend", "dashboard", "simulator-control");
     private static final String BACKEND = "backend";
     private static final String POSTGRES = "postgres";
     private static final String HEALTHY_CONDITION = "service_healthy";

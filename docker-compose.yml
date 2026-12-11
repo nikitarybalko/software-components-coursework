@@ -70,7 +70,6 @@ services:
   simulator-control:
     build: ./simulators
     restart: unless-stopped
-    entrypoint: ["python", "control_server.py"]
     depends_on:
       backend:
         condition: service_healthy
@@ -82,24 +81,6 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-    deploy:
-      resources:
-        limits:
-          memory: 256M
-
-  # One-off battle from the command line: docker compose --profile demo run --rm simulators ...
-  simulators:
-    build: ./simulators
-    profiles: ["demo"]
-    depends_on:
-      backend:
-        condition: service_healthy
-    command:
-      - --url=http://backend:8080
-      - --admin-key=${WARGAME_ADMIN_API_KEY:-admin-secret-token}
-      - --blue-key=${WARGAME_BLUE_API_KEY:-blue-secret-token}
-      - --red-key=${WARGAME_RED_API_KEY:-red-secret-token}
-      - --ticks=${SIMULATION_TICKS:-30}
     deploy:
       resources:
         limits:

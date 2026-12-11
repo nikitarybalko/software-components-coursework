@@ -125,14 +125,14 @@ package "web.exception" {
     class SimulationException
     note bottom of SimulationException
       Підкласи та HTTP-коди:
-      InvalidTickException — 400
+      InvalidTickException – 400
       SimulationNotActiveException,
       SimulatorNotRegisteredException,
       InvalidLifecycleTransitionException,
-      TickNotCompleteException — 409
+      TickNotCompleteException – 409
       SnapshotNotFoundException,
-      TickDataUnavailableException — 404
-      Помилки валідації JSON — 400
+      TickDataUnavailableException – 404
+      Помилки валідації JSON – 400
       і подія VALIDATION_ERROR
     end note
 

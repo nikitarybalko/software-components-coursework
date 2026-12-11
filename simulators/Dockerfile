@@ -7,4 +7,5 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY *.py ./
-ENTRYPOINT ["python", "run_simulation.py"]
+EXPOSE 8000
+CMD ["python", "control_server.py"]

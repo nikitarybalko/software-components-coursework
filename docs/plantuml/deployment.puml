@@ -24,8 +24,8 @@ node "Хост Docker" as Host <<device>> {
             database "wargamedb" as WargameDb
         }
 
-        node "simulators\npython:3.12-slim\nліміт 256 MiB\nпрофіль demo, запуск окремо" as SimulatorsContainer <<container>> {
-            artifact "run_simulation.py\nblue_simulator.py\nred_simulator.py\nmesa_model.py" as SimulatorScripts
+        node "simulator-control\npython:3.12-slim\nліміт 256 MiB" as SimulatorsContainer <<container>> {
+            artifact "control_server.py :8000\nbattle.py\nblue_simulator.py\nred_simulator.py\nmesa_model.py" as SimulatorScripts
         }
 
         storage "том postgres-data" as PgVolume
@@ -35,6 +35,7 @@ node "Хост Docker" as Host <<device>> {
 Browser --> DashboardContainer : HTTP :3000
 Browser --> BackendContainer : HTTP :8080\n/swagger-ui
 DashboardContainer --> BackendContainer : HTTP backend:8080\nREST/JSON, ключ адміністратора
+DashboardContainer --> SimulatorsContainer : HTTP simulator-control:8000\n/battle, ключ адміністратора
 SimulatorsContainer --> BackendContainer : HTTP backend:8080\nREST/JSON, ключі Blue і Red
 BackendContainer --> PostgresContainer : JDBC postgres:5432
 PostgresContainer --> PgVolume : /var/lib/postgresql/data
